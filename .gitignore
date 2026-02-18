@@ -1,0 +1,21 @@
+# Laravel
+src/vendor/
+src/.env
+src/storage/logs/*.log
+src/storage/framework/cache/
+src/storage/framework/sessions/
+src/storage/framework/views/
+src/.phpunit.result.cache
+src/bootstrap/cache/*.php
+
+# Node
+src/node_modules/
+src/public/hot
+src/public/build/
+
+# Docker volumes
+postgres_data/
+
+# OS
+.DS_Store
+Thumbs.db
