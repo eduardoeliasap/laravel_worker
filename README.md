@@ -199,6 +199,65 @@ docker compose exec postgres psql -U workers -d workers_db -c \
 
 ---
 
+## Factories & Seeders
+
+O projeto utiliza **Factories** do Laravel para gerar dados falsos e realistas, úteis para popular o ambiente de desenvolvimento e escrever testes automatizados.
+
+### Seeder — popular o banco com massa de dados
+
+```bash
+# Rodar apenas o seeder de notificações
+docker compose exec app php artisan db:seed --class=NotificationLogSeeder
+
+# Rodar todos os seeders
+docker compose exec app php artisan db:seed
+
+# Limpar o banco e reseedar do zero
+docker compose exec app php artisan migrate:fresh --seed
+```
+
+O `NotificationLogSeeder` cria 70 registros distribuídos em quatro cenários:
+
+| State | Quantidade | Descrição |
+|---|---|---|
+| `done` | 40 | Jobs concluídos em primeira tentativa |
+| `retried` | 15 | Jobs concluídos após 2 ou 3 tentativas |
+| `failed` | 10 | Jobs que esgotaram as tentativas e falharam |
+| `processing` | 5 | Jobs simulando estado "em andamento" |
+
+> **Atenção:** os registros `processing` criados pelo Seeder são apenas dados falsos inseridos diretamente no banco para fins de teste — não há nenhum job real associado no Redis e o worker nunca os processará. Para ver o ciclo completo real (`processing` → `done`), dispare um job via `POST /api/notifications`.
+
+### Usar a Factory diretamente (Tinker ou Testes)
+
+```bash
+docker compose exec app php artisan tinker
+```
+
+```php
+// 1 registro com estado padrão (done)
+App\Models\NotificationLog::factory()->create();
+
+// 10 registros que falharam
+App\Models\NotificationLog::factory()->count(10)->failed()->create();
+
+// 5 registros em processamento
+App\Models\NotificationLog::factory()->count(5)->processing()->create();
+
+// 20 registros que precisaram de retry mas concluíram
+App\Models\NotificationLog::factory()->count(20)->retried()->create();
+```
+
+### States disponíveis
+
+| State | `status` | `attempt` | `error_message` | `finished_at` |
+|---|---|---|---|---|
+| `done()` | `done` | 1 | `null` | preenchido |
+| `failed()` | `failed` | 2 ou 3 | mensagem de erro | preenchido |
+| `processing()` | `processing` | 1 | `null` | `null` |
+| `retried()` | `done` | 2 ou 3 | `null` | preenchido |
+
+---
+
 ## Comandos úteis
 
 ```bash
@@ -220,3 +279,4 @@ docker compose down
 # Parar e remover volumes (apaga dados do PostgreSQL)
 docker compose down -v
 ```
+
